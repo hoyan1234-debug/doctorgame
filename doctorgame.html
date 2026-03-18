@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>學會看病 - 最大圖片版</title>
+    <style>
+        body {
+            margin: 0; padding: 0; background-color: #f0f8ff;
+            font-family: 'Arial', sans-serif; overflow: hidden;
+            touch-action: none; user-select: none; -webkit-user-select: none;
+            width: 100vw; height: 100vh;
+        }
+        .hidden { display: none !important; }
+
+        /* 主選單 */
+        #menu-screen {
+            position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+            background-color: #ffe4e1; display: flex; flex-direction: column;
+            align-items: center; justify-content: center; z-index: 100;
+        }
+        .menu-btn {
+            font-size: 50px; padding: 30px 60px; margin: 20px;
+            border-radius: 30px; border: none; color: white; font-weight: bold;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.2); cursor: pointer;
+        }
+        #btn-g1 { background-color: #4CAF50; }
+        #btn-g2 { background-color: #2196F3; }
+        .back-btn {
+            position: absolute; top: 20px; left: 20px; font-size: 30px; padding: 15px 30px;
+            background-color: #ff9800; color: white; border: none; border-radius: 15px; z-index: 50;
+        }
+
+        /* 中央圖片容器 (已升級為最大尺寸) */
+        .item-center {
+            background-color: white; border-radius: 40px;
+            border: 15px solid #ccc; /* 鎖定時為灰色 */
+            position: absolute; top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            transition: all 0.5s ease; box-shadow: 0 15px 30px rgba(0,0,0,0.2); z-index: 20;
+            padding: 30px; display: flex; flex-direction: column; align-items: center;
+        }
+        
+        /* 💡 圖片尺寸最大化設定 */
+        .item-center img {
+            width: 55vw;        /* 佔螢幕寬度的 55% */
+            height: 60vh;       /* 佔螢幕高度的 60% */
+            max-width: 600px;   /* 上限尺寸，防止變得過度巨大 */
+            max-height: 600px;
+            object-fit: contain; /* 保證圖片比例完美，不會被拉長拉扁 */
+            border-radius: 20px;
+        }
+        /* 找不到圖片時的替代文字大小 */
+        .item-center img[alt]:after { font-size: 60px; }
+
+        .unlocked {
+            border-color: #4CAF50 !important; box-shadow: 0 0 50px #4CAF50 !important;
+            animation: pulse 1s infinite;
+        }
+        @keyframes pulse {
+            0% { transform: translate(-50%, -50%) scale(1); }
+            50% { transform: translate(-50%, -50%) scale(1.03); }
+            100% { transform: translate(-50%, -50%) scale(1); }
+        }
+
+        /* 遊戲一 */
+        #game1-screen { width: 100%; height: 100%; position: relative; }
+        #hospital {
+            position: absolute; right: 0; top: 0; bottom: 0; width: 280px;
+            background-color: #ffcccb; border-left: 8px solid #ff9999;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+        }
+        #hospital img { width: 180px; height: 180px; object-fit: contain; }
+        .fly-to-hospital {
+            left: 90% !important; transform: translate(-50%, -50%) scale(0.15) !important;
+            opacity: 0; transition: all 1.2s ease-in-out !important;
+        }
+
+        /* 遊戲二 */
+        #game2-screen { width: 100%; height: 100%; position: relative; }
+        #patient-area {
+            position: absolute; left: 0; top: 0; bottom: 0; width: 300px;
+            background-color: #e0f7fa; border-right: 8px solid #80deea;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+        }
+        #patient-emoji { font-size: 150px; transition: all 0.3s; }
+        #stars-container {
+            position: absolute; top: 30px; left: 50%; transform: translateX(-50%);
+            display: flex; gap: 10px; font-size: 50px;
+        }
+        .star { opacity: 0.2; transition: opacity 0.5s; }
+        .star.active { opacity: 1; color: #FFD700; }
+        .fly-to-patient {
+            left: 10% !important; transform: translate(-50%, -50%) scale(0.15) !important;
+            opacity: 0; transition: all 1.2s ease-in-out !important;
+        }
+
+        /* 慶祝畫面 */
+        .celebration {
+            position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            font-size: 80px; color: #ff5722; font-weight: bold;
+            text-shadow: 0 0 20px yellow; z-index: 100; text-align: center;
+            background: rgba(255,255,255,0.95); padding: 50px; border-radius: 30px;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.3);
+            width: 80%;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="menu-screen">
+        <h1 style="font-size: 60px; color: #333;">學會看病 - 圖片版</h1>
+        <button id="btn-g1" class="menu-btn">遊戲一：診所點點名</button>
+        <button id="btn-g2" class="menu-btn">遊戲二：乖乖吃藥</button>
+    </div>
+
+    <div id="game1-screen" class="hidden">
+        <button class="back-btn" onclick="backToMenu()">⬅ 返回</button>
+        <div id="hospital">
+            <img src="醫院.png" alt="🏥 醫院">
+            <div style="font-size: 40px; color:#333; margin-top:20px;">醫院</div>
+        </div>
+        <div id="g1-item" class="item-center hidden">
+            <img id="g1-img" src="" alt="">
+        </div>
+        <div id="g1-celeb" class="celebration hidden">🎉 好叻呀！<br>全部送到醫院啦！ 🎉</div>
+    </div>
+
+    <div id="game2-screen" class="hidden">
+        <button class="back-btn" onclick="backToMenu()">⬅ 返回</button>
+        <div id="stars-container">
+            <span class="star">⭐</span><span class="star">⭐</span><span class="star">⭐</span><span class="star">⭐</span>
+            <span class="star">⭐</span><span class="star">⭐</span><span class="star">⭐</span><span class="star">⭐</span>
+        </div>
+        <div id="patient-area">
+            <div id="patient-emoji">🤒</div>
+            <div style="font-size: 40px; color:#333; margin-top:20px;">病人</div>
+        </div>
+        <div id="g2-item" class="item-center hidden">
+            <img id="g2-img" src="" alt="">
+        </div>
+        <div id="g2-celeb" class="celebration hidden">🎉 好叻呀！<br>病人康復啦！ 🎉</div>
+    </div>
+
+    <script>
+        let currentMode = 'menu';
+        let isLocked = true;
+        let audioCtx;
+        const synth = window.speechSynthesis;
+
+        // 遊戲一資料 (沒有藥丸藥水，加入打針)
+        const g1Items = [
+            { name: "護士", img: "護士.jpg" },
+            { name: "醫生", img: "醫生.png" },
+            { name: "體溫計", img: "體溫計.jpg" },
+            { name: "聽診器", img: "聽診器.jpg" },
+            { name: "打針", img: "打針.jpg" }
+        ];
+        let g1Index = 0;
+
+        // 遊戲二資料 (8次過關，包含音效 - 已改為 MP3)
+        const g2Items = [ 
+            { name: "藥丸", img: "藥丸.jpg", sound: "藥丸.mp3" }, 
+            { name: "藥水", img: "藥水.jpg", sound: "藥水.mp3" } 
+        ];
+        let g2Stars = 0;
+        const totalStars = 8;
+
+        document.getElementById('btn-g1').addEventListener('click', () => { initAudio(); startGame1(); });
+        document.getElementById('btn-g2').addEventListener('click', () => { initAudio(); startGame2(); });
+
+        function initAudio() {
+            if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            let osc = audioCtx.createOscillator(); osc.connect(audioCtx.destination);
+            osc.start(); osc.stop(audioCtx.currentTime + 0.01);
+            synth.speak(new SpeechSynthesisUtterance(""));
+        }
+
+        function backToMenu() {
+            synth.cancel(); currentMode = 'menu'; isLocked = true;
+            document.getElementById('menu-screen').classList.remove('hidden');
+            document.getElementById('game1-screen').classList.add('hidden');
+            document.getElementById('game2-screen').classList.add('hidden');
+        }
+
+        // --- 核心：AI 朗讀 -> (音效) -> 延遲一秒 -> 解鎖 ---
+        function processSequence(item, itemDiv) {
+            isLocked = true;
+            itemDiv.className = 'item-center'; // 重置位置和狀態
+            
+            const utterance = new SpeechSynthesisUtterance(`${item.name}。，${item.name}。`);
+            utterance.lang = 'zh-HK'; utterance.rate = 0.6;
+
+            utterance.onend = () => {
+                if (currentMode === 'menu') return;
+
+                // 如果有專屬音效 (Game 2)
+                if (item.sound) {
+                    const sfx = new Audio(item.sound);
+                    
+                    sfx.play().then(() => {
+                        sfx.onended = () => unlockAfterDelay(itemDiv);
+                    }).catch(e => {
+                        console.log("找不到音效，略過播放:", e);
+                        unlockAfterDelay(itemDiv);
+                    });
+                    
+                } else {
+                    // 沒有音效 (Game 1)，直接等 1 秒解鎖
+                    unlockAfterDelay(itemDiv);
+                }
+            };
+            synth.speak(utterance);
+        }
+
+        function unlockAfterDelay(itemDiv) {
+            setTimeout(() => {
+                if (currentMode === 'menu') return;
+                playDing();
+                itemDiv.classList.add('unlocked');
+                isLocked = false;
+            }, 1000);
+        }
+
+        function playDing() {
+            if (!audioCtx) return;
+            const osc = audioCtx.createOscillator(); const gain = audioCtx.createGain();
+            osc.type = 'sine'; osc.frequency.setValueAtTime(880, audioCtx.currentTime);
+            gain.gain.setValueAtTime(1, audioCtx.currentTime); gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.5);
+            osc.connect(gain); gain.connect(audioCtx.destination); osc.start(); osc.stop(audioCtx.currentTime + 0.5);
+        }
+
+        function playCheerAudio() {
+            if (!audioCtx) return;
+            [523.25, 659.25, 783.99, 1046.50].forEach((freq, i) => {
+                setTimeout(() => {
+                    const osc = audioCtx.createOscillator(); const gain = audioCtx.createGain();
+                    osc.type = 'triangle'; osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+                    gain.gain.setValueAtTime(0.3, audioCtx.currentTime); gain.gain.linearRampToValueAtTime(0, audioCtx.currentTime + 0.5);
+                    osc.connect(gain); gain.connect(audioCtx.destination); osc.start(); osc.stop(audioCtx.currentTime + 0.5);
+                }, i * 150);
+            });
+        }
+
+        function aiPraise(text) {
+            const praise = new SpeechSynthesisUtterance(text);
+            praise.lang = 'zh-HK'; praise.rate = 0.8; praise.pitch = 1.2; 
+            synth.speak(praise);
+        }
+
+        // --- 遊戲一 ---
+        function startGame1() {
+            currentMode = 'game1';
+            document.getElementById('menu-screen').classList.add('hidden');
+            document.getElementById('game1-screen').classList.remove('hidden');
+            document.getElementById('g1-celeb').classList.add('hidden');
+            document.getElementById('g1-item').classList.remove('hidden');
+            g1Index = 0; showNextG1Item();
+        }
+
+        function showNextG1Item() {
+            if (currentMode !== 'game1') return;
+            if (g1Index >= g1Items.length) {
+                game1Win(); return;
+            }
+            const item = g1Items[g1Index];
+            const imgEl = document.getElementById('g1-img');
+            imgEl.src = item.img;
+            imgEl.alt = " " + item.name;
+            
+            document.getElementById('g1-item').style.left = '50%';
+            processSequence(item, document.getElementById('g1-item'));
+        }
+
+        function handleG1Tap() {
+            isLocked = true;
+            const div = document.getElementById('g1-item');
+            div.classList.remove('unlocked'); div.classList.add('fly-to-hospital');
+            setTimeout(() => { g1Index++; showNextG1Item(); }, 1200);
+        }
+
+        function game1Win() {
+            playCheerAudio();
+            aiPraise("好叻呀！你幫手將所有物品送到醫院啦！");
+            document.getElementById('g1-item').classList.add('hidden');
+            document.getElementById('g1-celeb').classList.remove('hidden');
+            setTimeout(() => { if(currentMode === 'game1') backToMenu(); }, 6000);
+        }
+
+        // --- 遊戲二 ---
+        function startGame2() {
+            currentMode = 'game2';
+            document.getElementById('menu-screen').classList.add('hidden');
+            document.getElementById('game2-screen').classList.remove('hidden');
+            document.getElementById('g2-celeb').classList.add('hidden');
+            document.getElementById('g2-item').classList.remove('hidden');
+            g2Stars = 0;
+            document.querySelectorAll('.star').forEach(s => s.classList.remove('active'));
+            document.getElementById('patient-emoji').innerText = "🤒";
+            showNextG2Item();
+        }
+
+        function showNextG2Item() {
+            if (currentMode !== 'game2') return;
+            const item = g2Items[Math.floor(Math.random() * g2Items.length)];
+            const imgEl = document.getElementById('g2-img');
+            imgEl.src = item.img;
+            imgEl.alt = " " + item.name;
+            
+            document.getElementById('g2-item').style.left = '50%';
+            processSequence(item, document.getElementById('g2-item'));
+        }
+
+        function handleG2Tap() {
+            isLocked = true;
+            const div = document.getElementById('g2-item');
+            div.classList.remove('unlocked'); div.classList.add('fly-to-patient');
+            
+            setTimeout(() => {
+                document.getElementById('patient-emoji').innerText = "😯";
+                setTimeout(() => document.getElementById('patient-emoji').innerText = "🤒", 400);
+                
+                if (g2Stars < totalStars) {
+                    document.querySelectorAll('.star')[g2Stars].classList.add('active');
+                    g2Stars++;
+                }
+                if (g2Stars >= totalStars) game2Win();
+                else setTimeout(showNextG2Item, 800);
+            }, 600);
+        }
+
+        function game2Win() {
+            playCheerAudio();
+            aiPraise("好叻呀！小朋友食完藥，身體好番晒啦！");
+            document.getElementById('g2-item').classList.add('hidden');
+            document.getElementById('patient-emoji').innerText = "😃";
+            document.getElementById('g2-celeb').classList.remove('hidden');
+            setTimeout(() => { if(currentMode === 'game2') backToMenu(); }, 6000);
+        }
+
+        // 全域按鍵監聽
+        function handleGlobalTap(e) {
+            if (e.target.tagName.toLowerCase() === 'button') return; 
+            if (currentMode === 'menu' || isLocked) return;
+            if (currentMode === 'game1') handleG1Tap();
+            else if (currentMode === 'game2') handleG2Tap();
+        }
+        document.body.addEventListener('pointerdown', handleGlobalTap);
+        document.body.addEventListener('keydown', (e) => {
+            if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); handleGlobalTap(e); }
+        });
+    </script>
+</body>
+</html>
